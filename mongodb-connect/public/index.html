@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MongoDB Frontend Connection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1000px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .status {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f5f5f5;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin: 5px;
+        }
+
+        .status-badge.connected {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status-badge.disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .form-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .form-group input {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        .button-group {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .data-section {
+            grid-column: 1 / -1;
+        }
+
+        .data-section h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .data-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .data-table tr:hover {
+            background: #f5f5f5;
+        }
+
+        .data-table .actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .data-table button {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+            display: block;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #f5c6cb;
+            display: block;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+
+        @media (max-width: 768px) {
+            .form-section {
+                grid-template-columns: 1fr;
+            }
+
+            .data-table {
+                font-size: 12px;
+            }
+
+            .data-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗄️ MongoDB Frontend-Backend Connection</h1>
+
+        <div class="status">
+            <div id="statusBadge" class="status-badge disconnected">
+                🔴 Checking Connection...
+            </div>
+        </div>
+
+        <div class="form-section">
+            <div class="form-group">
+                <label for="name">Name</label>
+                <input type="text" id="name" placeholder="Enter your name">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="Enter your email">
+            </div>
+
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="message">Message</label>
+                <input type="text" id="message" placeholder="Enter your message">
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="addData()">💾 Add Data</button>
+                <button class="btn-secondary" onclick="fetchData()">🔄 Load Data</button>
+                <button class="btn-secondary" onclick="clearForm()">🧹 Clear Form</button>
+            </div>
+        </div>
+
+        <div id="messageBox" class="message"></div>
+
+        <div class="data-section">
+            <h2>📋 Database Records</h2>
+            <table class="data-table" id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Message</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr class="no-data">
+                        <td colspan="5">Loading data...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:3000/api';
+
+        // Check connection on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            checkConnection();
+            fetchData();
+        });
+
+        // Check backend connection
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const data = await response.json();
+                
+                const badge = document.getElementById('statusBadge');
+                
+                if (data.mongodb === 'Connected') {
+                    badge.className = 'status-badge connected';
+                    badge.textContent = '🟢 MongoDB Connected & Ready';
+                } else {
+                    badge.className = 'status-badge disconnected';
+                    badge.textContent = '🔴 Backend Running but MongoDB Disconnected';
+                }
+            } catch (error) {
+                const badge = document.getElementById('statusBadge');
+                badge.className = 'status-badge disconnected';
+                badge.textContent = '🔴 Backend Offline';
+                console.error('Connection error:', error);
+            }
+        }
+
+        // Fetch all data from database
+        async function fetchData() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/data`);
+                const result = await response.json();
+
+                const tableBody = document.getElementById('tableBody');
+                
+                if (result.success && result.data.length > 0) {
+                    tableBody.innerHTML = result.data.map(item => `
+                        <tr>
+                            <td>${item.name}</td>
+                            <td>${item.email}</td>
+                            <td>${item.message}</td>
+                            <td>${new Date(item.createdAt).toLocaleString()}</td>
+                            <td class="actions">
+                                <button class="btn-secondary" onclick="editData('${item._id}')">✏️ Edit</button>
+                                <button class="btn-danger" onclick="deleteData('${item._id}')">🗑️ Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tableBody.innerHTML = '<tr class="no-data"><td colspan="5">No data found. Add some data above!</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                showMessage('Error loading data from database', 'error');
+            }
+        }
+
+        // Add new data to database
+        async function addData() {
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const message = document.getElementById('message').value;
+
+            if (!name || !email || !message) {
+                showMessage('Please fill in all fields', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/data`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, message })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage('✅ Data saved to MongoDB successfully!', 'success');
+                    clearForm();
+                    fetchData();
+                } else {
+                    showMessage('Error: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error adding data:', error);
+                showMessage('Error saving data to database', 'error');
+            }
+        }
+
+        // Delete data
+        async function deleteData(id) {
+            if (!confirm('Are you sure you want to delete this record?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/data/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage('✅ Record deleted successfully!', 'success');
+                    fetchData();
+                } else {
+                    showMessage('Error: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting data:', error);
+                showMessage('Error deleting record', 'error');
+            }
+        }
+
+        // Edit data (load into form)
+        async function editData(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/data/${id}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const { name, email, message } = result.data;
+                    document.getElementById('name').value = name;
+                    document.getElementById('email').value = email;
+                    document.getElementById('message').value = message;
+                    
+                    // Store ID for update
+                    document.getElementById('name').dataset.editId = id;
+                    
+                    // Change button to Update
+                    const btn = document.querySelector('.btn-primary');
+                    btn.textContent = '💾 Update Data';
+                    btn.onclick = () => updateData(id);
+                } else {
+                    showMessage('Error loading record', 'error');
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showMessage('Error loading record', 'error');
+            }
+        }
+
+        // Update data
+        async function updateData(id) {
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const message = document.getElementById('message').value;
+
+            if (!name || !email || !message) {
+                showMessage('Please fill in all fields', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/data/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, message })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage('✅ Data updated successfully!', 'success');
+                    clearForm();
+                    fetchData();
+                    
+                    // Reset button
+                    const btn = document.querySelector('.btn-primary');
+                    btn.textContent = '💾 Add Data';
+                    btn.onclick = addData;
+                } else {
+                    showMessage('Error: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error updating data:', error);
+                showMessage('Error updating data', 'error');
+            }
+        }
+
+        // Show message
+        function showMessage(text, type) {
+            const messageBox = document.getElementById('messageBox');
+            messageBox.textContent = text;
+            messageBox.className = `message ${type}`;
+            setTimeout(() => messageBox.className = 'message', 5000);
+        }
+
+        // Clear form
+        function clearForm() {
+            document.getElementById('name').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('message').value = '';
+            
+            const btn = document.querySelector('.btn-primary');
+            btn.textContent = '💾 Add Data';
+            btn.onclick = addData;
+        }
+
+        // Auto-refresh connection status every 5 seconds
+        setInterval(checkConnection, 5000);
+    </script>
+</body>
+</html>
